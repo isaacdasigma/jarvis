@@ -43,7 +43,7 @@ var state = {
   rate: 1,
   voiceName: '',
   listenOn: false,
-  mode: null,       // 'push' | 'listen'
+  mode: null,
   rec: null,
   stopping: false,
   busy: false,
@@ -308,6 +308,9 @@ function tickTimers() {
 }
 
 setInterval(tickTimers, 1000);
+document.addEventListener('visibilitychange', function () {
+  if (!document.hidden) tickTimers();
+});
 
 function addTimer(spec) {
   state.timerSeq += 1;
@@ -319,6 +322,8 @@ function addTimer(spec) {
     kind: spec.kind,
     remainingText: ''
   };
+  // A timed wake up, so a hidden tab still rings near the right time.
+  t.wake = setTimeout(function () { tickTimers(); }, Math.max(0, spec.ms) + 60);
   state.timers.push(t);
   renderTimers();
   return t;
@@ -327,12 +332,14 @@ function addTimer(spec) {
 function cancelTimer(id) {
   var t = state.timers.filter(function (x) { return x.id === id; })[0];
   state.timers = state.timers.filter(function (x) { return x.id !== id; });
+  if (t && t.wake) clearTimeout(t.wake);
   renderTimers();
   if (t) addEntry('sys', 'Cancelled: ' + t.label + '.');
 }
 
 function cancelAllTimers() {
   var n = state.timers.length;
+  state.timers.forEach(function (t) { if (t.wake) clearTimeout(t.wake); });
   state.timers = [];
   renderTimers();
   return n;
