@@ -77,28 +77,17 @@ function applyResult(result, sourceText) {
   if (result.openAll) {
     result.openAll.forEach(function (url) { openSite(url); });
   } else if (result.open) {
-    var opened = openSite(result.open);
-    if (!opened) {
-      var note = addEntry('sys', 'Chrome blocked the new tab. Use the link in the answer.');
-      note.scrollIntoView({ block: 'nearest' });
-    }
+    openSite(result.open);
   }
 
   speakNow(result.speech || result.text);
-  if (!result.action) plainHeard(state.listenOn ? 'Listening for “jarvis”.' : 'Ready. Press J to talk, or type below.');
+  if (!result.action) plainHeard(state.listenOn ? 'Listening for jarvis.' : 'Ready. Press J to talk, or type below.');
 }
 
 function openSite(url) {
   var win = null;
   try { win = window.open(url, '_blank', 'noopener'); } catch (e) { win = null; }
   return !!win;
-}
-
-function honestFail(extra) {
-  var line = 'I did not understand that one. Jobs only, AI brain is off. Say: what can you do.';
-  addEntry('jarvis', line, { meta: extra || '' });
-  speakNow('I did not understand that. Jobs only. Say: what can you do.');
-  plainHeard('Not a job I know. Type “what can you do” for the list.');
 }
 
 function askAI(question) {
@@ -184,7 +173,7 @@ function submit(text, fromVoice) {
     var line = 'Jobs only, AI brain is off. I did not understand that one. Say: what can you do.';
     addEntry('jarvis', line, { meta: 'Turn the AI brain switch on to send this question to a free public model.' });
     speakNow(line);
-    plainHeard(state.listenOn ? 'Listening for “jarvis”.' : 'Type below, or press J to talk.');
+    plainHeard(state.listenOn ? 'Listening for jarvis.' : 'Type below, or press J to talk.');
   }
 }
 
@@ -252,7 +241,7 @@ function startListenMode() {
     return;
   }
   setOrb('listening');
-  plainHeard('Listening for “jarvis”. Say: Jarvis, what time is it.');
+  plainHeard('Listening for jarvis. Say: Jarvis, what time is it.');
 }
 
 function startPushMode() {
