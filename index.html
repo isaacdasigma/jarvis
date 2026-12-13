@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Jarvis</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='none' stroke='%2348e0c8' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%2348e0c8'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <h1>Jarvis</h1>
+      <span class="badge" id="modeLine">jobs only, ai brain is off</span>
+    </div>
+    <p class="micline" id="micLine"></p>
+  </header>
+
+  <div class="settings" role="group" aria-label="Settings">
+    <label class="switch" for="listenToggle">
+      <input type="checkbox" id="listenToggle">
+      <span>Listen for “jarvis”</span>
+    </label>
+    <button type="button" id="micTestBtn" class="small">Mic test</button>
+    <label class="field" for="voiceSel">
+      <span>Voice</span>
+      <select id="voiceSel"></select>
+    </label>
+    <label class="field" for="rate">
+      <span>Speed</span>
+      <input type="range" id="rate" min="0.7" max="1.5" step="0.05" value="1">
+      <output id="rateOut" for="rate">1.0×</output>
+    </label>
+    <button type="button" id="muteBtn" class="small" aria-pressed="false">Mute: off</button>
+    <label class="switch" for="aiToggle">
+      <input type="checkbox" id="aiToggle">
+      <span>AI brain</span>
+    </label>
+  </div>
+
+  <main class="main">
+    <section class="stage">
+
+      <div class="orbWrap">
+        <div class="orb" id="orb" data-state="idle">
+          <span class="ring r1"></span>
+          <span class="ring r2"></span>
+          <span class="core"></span>
+        </div>
+        <p class="heard" id="heard">Ready. Type a question, or press J to talk.</p>
+      </div>
+
+      <section class="transcript" id="transcript" aria-live="polite" aria-label="Conversation"></section>
+
+      <form class="composer" id="composer" autocomplete="off">
+        <label class="sr" for="input">Type to Jarvis</label>
+        <input id="input" type="text" placeholder="Ask, or press J to talk" spellcheck="false">
+        <button type="submit" id="askBtn">Ask</button>
+      </form>
+
+      <div class="talkRow">
+        <button type="button" id="talkBtn" class="talk">Press to talk</button>
+        <button type="button" id="stopBtn" class="stop" hidden>Stop talking</button>
+      </div>
+
+    </section>
+
+    <aside class="side">
+      <section class="panel alertsPanel" id="alertsPanel" aria-live="assertive">
+        <h2>Alerts</h2>
+        <div id="alerts" class="alerts"></div>
+        <p class="empty" id="alertsEmpty">No alerts right now. Reminders show here and ring.</p>
+      </section>
+
+      <section class="panel">
+        <h2>Timers and reminders</h2>
+        <ul id="timerList" class="list"></ul>
+        <p class="empty" id="timersEmpty">Nothing set. Say: remind me in 10 minutes to stretch.</p>
+      </section>
+
+      <section class="panel notesPanel">
+        <h2>Notes <span class="count" id="noteCount"></span></h2>
+        <ol id="noteList" class="list"></ol>
+        <p class="empty" id="notesEmpty">No notes yet. Say: remember that my locker code is on the card.</p>
+      </section>
+
+      <p class="fineprint">
+        The AI part needs the internet. It uses a free public AI service that another team runs for free, so it can stop working some day. Your notes, timers and jobs never leave this page. Only the question you type or say goes to the AI.
+      </p>
+    </aside>
+  </main>
+
+  <noscript><p class="noscript">Jarvis is a JavaScript page. Turn JavaScript on in Chrome to use it.</p></noscript>
+</div>
+
+<script src="speech.js"></script>
+<script src="brain.js"></script>
+<script src="ai.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
