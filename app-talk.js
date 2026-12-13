@@ -50,6 +50,17 @@ Speech.onChange(function (s) {
 function applyResult(result, sourceText) {
   if (!result) return;
 
+  if (result.action === 'wake') {
+    addEntry('jarvis', result.text, { meta: result.meta || 'Wake phrase heard.' });
+    speakNow(result.text);
+    state.awaitingUntil = Date.now() + 12000;
+    if (state.listenOn && state.mode !== 'listen') startListenMode();
+    plainHeard(state.listenOn
+      ? 'Awake. Say your next thing in the next 12 seconds.'
+      : 'Ready. Press J to talk, or type below.');
+    return;
+  }
+
   if (result.action === 'stop') {
     Speech.stop();
     stopAllListening();
@@ -155,6 +166,17 @@ function submit(text, fromVoice) {
   addEntry('you', q);
   el.input.value = '';
 
+  var wake = wakeParse(q);
+  if (wake && wake.awake && !wake.rest) {
+    applyResult({
+      action: 'wake',
+      text: 'Yes, I am awake.',
+      speech: 'Yes, I am awake.',
+      meta: 'Wake phrase. In listen mode I answer out loud, then take the next phrase you say.'
+    }, q);
+    return;
+  }
+
   var result = Brain.handle(q, {
     notes: notesAPI(),
     now: function () { return new Date(); },
@@ -179,13 +201,18 @@ function submit(text, fromVoice) {
 
 /* ---------------- speech recognition ---------------- */
 
-function wakeExtract(text) {
-  var t = String(text || '').toLowerCase();
+function wakeParse(text) {
+  var t = String(text || '').toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, ' ').trim();
   var i = t.indexOf(WAKE);
-  if (i === -1) return null;
-  var after = String(text).slice(i + WAKE.length);
+  var after = i === -1 ? t : t.slice(i + WAKE.length);
   after = after.replace(/^[\s,.:;!?-]+/, '');
-  return after.trim();
+  var awakeRe = /^(?:are\s+you\s+a?wake|you\s+(?:a)?wake)\b/;
+  if (awakeRe.test(after) || (i === -1 && awakeRe.test(t))) {
+    var rest = after.replace(awakeRe, '').replace(/^[\s,.:;!?-]+/, '');
+    return { awake: true, rest: rest };
+  }
+  if (i === -1) return null;
+  return { awake: false, rest: after };
 }
 
 function stopRecognition(silent) {
@@ -241,7 +268,7 @@ function startListenMode() {
     return;
   }
   setOrb('listening');
-  plainHeard('Listening for jarvis. Say: Jarvis, what time is it.');
+  plainHeard('Listening. Say: “Jarvis, are you awake”, then your question.');
 }
 
 function startPushMode() {
@@ -311,17 +338,38 @@ function handleVoice(text, fromListenMode) {
   if (!said) return;
 
   if (fromListenMode) {
-    var after = wakeExtract(said);
-    if (after === null) {
-      plainHeard('Heard “' + said + '”. No wake word, so I did nothing.');
+    if (state.awaitingUntil && Date.now() < state.awaitingUntil) {
+      // The wake phrase just ran, so this phrase needs no wake word.
+      state.awaitingUntil = 0;
+      if (typeof voiceGate === 'function' && voiceGate(said)) return;
+      submit(said, true);
       return;
     }
-    if (!after) {
+
+    var wake = wakeParse(said);
+    if (!wake) {
+      plainHeard('Heard “' + said + '”. No wake phrase, so I did nothing.');
+      return;
+    }
+
+    if (typeof voiceGate === 'function' && voiceGate(said)) return;
+
+    if (wake.awake) {
+      plainHeard('Heard the wake phrase.');
+      addEntry('jarvis', 'Yes, I am awake.', { meta: 'Wake phrase heard. Say your next thing.' });
+      state.awaitingUntil = Date.now() + 12000;
+      if (state.mode !== 'listen') startListenMode();
+      speakNow('Yes, I am awake.');
+      return;
+    }
+
+    if (!wake.rest) {
       plainHeard('Heard the wake word.');
+      state.awaitingUntil = Date.now() + 12000;
       speakNow('Yes?');
       return;
     }
-    said = after;
+    said = wake.rest;
   }
 
   if (state.mode === 'push') {
