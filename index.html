@@ -7,6 +7,7 @@
 <title>Jarvis</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='none' stroke='%2348e0c8' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%2348e0c8'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="voice.css">
 </head>
 <body>
 <div class="app">
@@ -40,6 +41,8 @@
       <span>AI brain</span>
     </label>
   </div>
+
+  <p class="wakeline" id="wakeLine">Wake phrase: <b>“Jarvis, are you awake”</b>. Just “Jarvis” works too. You can type the phrase here to check it.</p>
 
   <main class="main">
     <section class="stage">
@@ -81,6 +84,27 @@
         <p class="empty" id="timersEmpty">Nothing set. Say: remind me in 10 minutes to stretch.</p>
       </section>
 
+      <section class="panel voicePanel" id="voicePanel">
+        <h2>Voice check</h2>
+        <div class="vmode" role="group" aria-label="Who may use the mic">
+          <button type="button" id="vmAnyone" class="vbtn" aria-pressed="true">Anyone</button>
+          <button type="button" id="vmOnlyMe" class="vbtn" aria-pressed="false">Only me</button>
+        </div>
+        <p class="vstatus" id="voiceStatus">No voice saved. Enroll to use “only me”.</p>
+        <div class="vrow">
+          <button type="button" id="enrollBtn" class="small">Enroll my voice</button>
+          <button type="button" id="rerecordBtn" class="small" hidden>Re-record</button>
+          <button type="button" id="forgetVoiceBtn" class="small" hidden>Forget my voice</button>
+        </div>
+        <label class="vslider" for="vstrict">
+          <span>Strictness</span>
+          <input type="range" id="vstrict" min="40" max="95" step="1" value="70">
+          <output id="vstrictOut" for="vstrict">70</output>
+        </label>
+        <p class="vscore" id="vscore">Last checks: none yet.</p>
+        <p class="vnote">This is a voice filter, not a lock. Someone with a similar voice could pass it. It is meant to stop the TV and your friends, nothing more.</p>
+      </section>
+
       <section class="panel notesPanel">
         <h2>Notes <span class="count" id="noteCount"></span></h2>
         <ol id="noteList" class="list"></ol>
@@ -104,5 +128,7 @@
 <script src="app.js"></script>
 <script src="app-talk.js"></script>
 <script src="app-ui.js"></script>
+<script src="voiceprint.js"></script>
+<script src="app-voice.js"></script>
 </body>
 </html>
