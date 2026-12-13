@@ -20,6 +20,8 @@ var JOB_LIST = [
   'coin flip, dice roll, “pick one of a, b, c”',
   'spelling and counting: “spell banana”, “how many letters in extraordinary”',
   'open a site: “open youtube”, “open my games”',
+  'the wake phrase: “jarvis, are you awake”',
+  'the voice check: “only me” mode with a match score',
   'stop talking: “stop”, “quiet”, “shut up”',
   'the AI brain, when its switch is on'
 ];
