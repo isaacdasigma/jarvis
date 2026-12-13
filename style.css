@@ -24,7 +24,8 @@ body {
     var(--bg);
   color: var(--text);
   font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 .app {
@@ -397,10 +398,20 @@ button[aria-pressed="true"] { background: rgba(72, 224, 200, 0.16); border-color
 
 /* ---------- small screens ---------- */
 
-@media (max-width: 900px) {
+@media (max-width: 1000px) {
+  .main { grid-template-columns: minmax(0, 1fr) 268px; }
+  .settings { gap: 6px 10px; font-size: 13.5px; }
+  .field select { max-width: 148px; }
+  .field input[type="range"] { width: 84px; }
+  .panel { padding: 9px 10px 10px; }
+}
+
+@media (max-width: 860px) {
   .main { grid-template-columns: minmax(0, 1fr); }
   .side { flex-direction: row; flex-wrap: wrap; overflow: visible; }
-  .side .panel { flex: 1 1 240px; }
+  .side .panel { flex: 1 1 230px; }
+  .app { height: auto; min-height: 100dvh; }
+  .transcript { min-height: 220px; max-height: 60vh; }
 }
 
 @media (max-height: 660px) {
