@@ -21,3 +21,5 @@
 }
 .brainline progress[hidden] { display: none; }
 .brainline #brainBytes { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.brainline .brainhint { flex: 1 0 100%; font-size: 12px; line-height: 1.4; color: var(--muted); }
+.brainline .brainhint[hidden] { display: none; }
