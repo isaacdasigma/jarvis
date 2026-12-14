@@ -8,6 +8,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='none' stroke='%2348e0c8' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%2348e0c8'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="voice.css">
+<link rel="stylesheet" href="local.css">
 </head>
 <body>
 <div class="app">
@@ -36,10 +37,21 @@
       <output id="rateOut" for="rate">1.0×</output>
     </label>
     <button type="button" id="muteBtn" class="small" aria-pressed="false">Mute: off</button>
-    <label class="switch" for="aiToggle">
-      <input type="checkbox" id="aiToggle">
-      <span>AI brain</span>
+    <label class="field" for="brainSel">
+      <span>Brain</span>
+      <select id="brainSel">
+        <option value="off">off (jobs only)</option>
+        <option value="online">online (free service)</option>
+        <option value="local">on this computer</option>
+      </select>
     </label>
+    <button type="button" id="forgetChatBtn" class="small" hidden>Forget the chat</button>
+    <div class="brainline" id="brainBox" hidden>
+      <span id="brainStatus"></span>
+      <progress id="brainBar" max="100" value="0" hidden></progress>
+      <span id="brainBytes"></span>
+      <button type="button" id="brainCancel" class="small" hidden>Cancel download</button>
+    </div>
   </div>
 
   <p class="wakeline" id="wakeLine">Wake phrase: <b>“Jarvis, are you awake”</b>. Just “Jarvis” works too. You can type the phrase here to check it.</p>
@@ -112,7 +124,7 @@
       </section>
 
       <p class="fineprint">
-        The AI part needs the internet. It uses a free public AI service that another team runs for free, so it can stop working some day. Your notes, timers and jobs never leave this page. Only the question you type or say goes to the AI.
+        The jobs work with no internet. The online brain sends your question and the last 6 exchanges to a free public AI service that another team runs for free, so it can stop working some day. The brain on this computer downloads once, about 460 to 750 MB, then answers with no internet. Your notes, timers and voiceprint never leave this page.
       </p>
     </aside>
   </main>
@@ -130,5 +142,7 @@
 <script src="app-ui.js"></script>
 <script src="voiceprint.js"></script>
 <script src="app-voice.js"></script>
+<script src="app-local.js"></script>
+<script src="app-answers.js"></script>
 </body>
 </html>
