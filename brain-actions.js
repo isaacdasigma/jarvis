@@ -1,37 +1,58 @@
 /* Jarvis: open a site, coin, dice, pick, spell, count, small talk. */
-function handleDo(raw, t, ctx) {
-  /* open a site */
-  var openM = t.match(/^(?:jarvis[, ]+)?(?:please\s+)?(?:open|launch|go to|take me to|start)\s+(?:up\s+)?(?:the\s+)?(.+?)[.?!]*$/);
-  if (openM) {
-    var targetLow = tidy(openM[1]).toLowerCase();
-    if (/^(?:my\s+)?games?$/.test(targetLow) || /^my\s+games?$/.test(targetLow)) {
-      return {
-        text: 'Opening your games.',
-        speech: 'Opening your games.',
-        links: GAMES,
-        open: GAMES[0].url,
-        openAll: GAMES.map(function (g) { return g.url; })
-      };
-    }
-    for (var si = 0; si < SITES.length; si++) {
-      for (var ki = 0; ki < SITES[si].match.length; ki++) {
-        if (targetLow === SITES[si].match[ki] || targetLow.indexOf(SITES[si].match[ki]) !== -1) {
-          var site = SITES[si];
-          return {
-            text: 'Opening ' + site.name + '.',
-            speech: 'Opening ' + site.name + '.',
-            links: [{ label: site.name, url: site.url }],
-            open: site.url
-          };
-        }
-      }
-    }
+
+/* “open youtube”, “go to wikipedia”, “take me to gmail”, “open example.com”.
+   This runs before every other job, so a model never sees these words. */
+function handleOpen(raw, t) {
+  var openM = t.match(/^(?:jarvis[, ]+)?(?:please\s+)?(open|launch|go\s+to|take\s+me\s+to|bring\s+me\s+to|start)\s+(?:up\s+)?(?:the\s+)?(.+?)[.?!]*$/);
+  if (!openM) return null;
+  var verb = openM[1].replace(/\s+/g, ' ');
+  var targetLow = tidy(openM[2]).toLowerCase();
+  if (!targetLow) return null;
+
+  /* “start a timer” and the like are jobs, not sites. */
+  if (verb === 'start' && !findSite(targetLow) && !urlFromTarget(targetLow)) return null;
+
+  if (/^(?:my\s+)?games?$/.test(targetLow)) {
     return {
-      text: 'I can open youtube, online board games and cursed arena. Say: open youtube.',
-      speech: 'I can open youtube, online board games and cursed arena.',
-      meta: 'Those are the sites I know.'
+      text: 'Opening your games.',
+      speech: 'Opening your games.',
+      links: GAMES,
+      open: GAMES[0].url,
+      openAll: GAMES.map(function (g) { return g.url; })
     };
   }
+
+  var site = findSite(targetLow);
+  if (site) {
+    return {
+      text: 'Opening ' + site.name + '.',
+      speech: 'Opening ' + site.name + '.',
+      links: [{ label: site.name, url: site.url }],
+      open: site.url
+    };
+  }
+
+  var url = urlFromTarget(targetLow);
+  if (url) {
+    var shown = url.replace(/^https?:\/\//, '').replace(/\/$/, '');
+    return {
+      text: 'Opening ' + shown + '.',
+      speech: 'Opening ' + shown + '.',
+      links: [{ label: shown, url: url }],
+      open: url
+    };
+  }
+
+  var names = SITES.map(function (s) { return s.name; });
+  var list = names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
+  return {
+    text: 'I can open ' + list + ', or a web address you say. Say: open youtube.',
+    speech: 'I can open youtube, google, gmail, wikipedia, github, your board games, cursed arena and jarvis.',
+    meta: 'Those are the sites I know.'
+  };
+}
+
+function handleDo(raw, t, ctx) {
 
   /* coin */
   if (/(?:flip|toss)\s+(?:a|the)\s+coin|coin\s*flip|heads or tails|flip a coin/.test(t)) {
