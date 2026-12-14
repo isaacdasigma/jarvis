@@ -50,7 +50,7 @@ Speech.onChange(function (s) {
 
 /* ---------------- answering ---------------- */
 
-function applyResult(result, sourceText) {
+function applyResult(result, sourceText, fromVoice) {
   if (!result) return;
 
   if (result.action === 'wake') {
@@ -86,21 +86,55 @@ function applyResult(result, sourceText) {
   }
 
   var entryOpts = { lines: result.lines, meta: result.meta, links: result.links };
-  addEntry('jarvis', result.text, entryOpts);
+  var entryText = result.text;
+  var sayText = result.speech || result.text;
 
-  if (result.openAll) {
-    result.openAll.forEach(function (url) { openSite(url); });
-  } else if (result.open) {
-    openSite(result.open);
+  /* A site: try the tab now, while the click or the key press still counts.
+     When Chrome says no, show a button and say plainly that it did not open. */
+  var urls = result.openAll ? result.openAll.slice() : (result.open ? [result.open] : []);
+  if (urls.length) {
+    var opened = [], blocked = [];
+    urls.forEach(function (url) {
+      if (openSite(url)) opened.push(labelOf(result, url));
+      else blocked.push({ label: labelOf(result, url), url: url });
+    });
+    if (blocked.length) {
+      var names = listOf(blocked.map(function (b) { return b.label; }));
+      entryOpts.tap = blocked.map(function (b) { return { label: 'Open ' + b.label, url: b.url }; });
+      entryText = (opened.length ? 'I opened ' + listOf(opened) + '. ' : '') +
+        'Chrome did not let me open ' + names + '. Tap the button.';
+      sayText = fromVoice
+        ? 'Chrome will not let me open it from speech. Tap the button.'
+        : 'Chrome blocked the new tab. Tap the button.';
+    }
   }
 
-  speakNow(result.speech || result.text);
-  if (!result.action) plainHeard(state.listenOn ? 'Listening for jarvis.' : 'Ready. Press J to talk, or type below.');
+  addEntry('jarvis', entryText, entryOpts);
+
+  speakNow(sayText);
+  if (!result.action) {
+    if (entryOpts.tap) plainHeard(sayText);
+    else plainHeard(state.listenOn ? 'Listening for jarvis.' : 'Ready. Press J to talk, or type below.');
+  }
+}
+
+function labelOf(result, url) {
+  var links = (result && result.links) || [];
+  for (var i = 0; i < links.length; i++) {
+    if (links[i].url === url) return links[i].label;
+  }
+  return 'the site';
+}
+
+function listOf(names) {
+  if (names.length <= 1) return names.join('');
+  return names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
 }
 
 function openSite(url) {
   var win = null;
-  try { win = window.open(url, '_blank', 'noopener'); } catch (e) { win = null; }
+  try { win = window.open(url, '_blank'); } catch (e) { win = null; }
+  if (win) { try { win.opener = null; } catch (e) { /* cross-origin is fine */ } }
   return !!win;
 }
 
@@ -141,7 +175,7 @@ function submit(text, fromVoice) {
   });
 
   if (result) {
-    applyResult(result, q);
+    applyResult(result, q, fromVoice);
     return;
   }
 
