@@ -215,7 +215,9 @@ function boot() {
   }
 
   addEntry('jarvis', 'Jarvis is ready. The jobs work with no internet. Press J or the talk button to speak, or type below.', {
-    meta: 'Jobs only, AI brain is off. The Brain menu is in the settings row.'
+    meta: (state.brain === 'local' ? 'The AI brain is on this computer.'
+      : state.brain === 'online' ? 'The AI brain is online, a free public service.'
+      : 'Jobs only, AI brain is off.') + ' The Brain menu is in the settings row.'
   });
 
   el.input.focus();
