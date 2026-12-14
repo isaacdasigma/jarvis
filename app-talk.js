@@ -2,8 +2,11 @@
 /* ---------------- mode and mic text ---------------- */
 
 function updateModeLine() {
-  el.modeLine.textContent = state.aiOn ? 'ai brain is on' : 'jobs only, ai brain is off';
-  el.modeLine.classList.toggle('ai', state.aiOn);
+  var b = state.brain || 'off';
+  el.modeLine.textContent = b === 'local' ? 'ai brain: on this computer'
+    : b === 'online' ? 'ai brain: online (free service)'
+    : 'jobs only, ai brain is off';
+  el.modeLine.classList.toggle('ai', b !== 'off');
 }
 
 function setMicLine(text, bad) {
@@ -101,62 +104,16 @@ function openSite(url) {
   return !!win;
 }
 
+/* The brain choice, the download and the answers live in app-local.js and app-answers.js. */
 function askAI(question) {
-  state.busy = true;
-  setOrb('thinking');
-  var who = addEntry('jarvis', 'Thinking with the AI brain…');
-  plainHeard('Sending your question to a free public AI…');
-  var settled = false;
-  var guard = setTimeout(function () {
-    if (settled) return;
-    settled = true;
-    state.busy = false;
-    who.remove();
-    var line = 'The ai brain is not answering right now. The jobs still work.';
-    addEntry('jarvis', line, { meta: 'The request took too long. No answer was made up.', warn: true });
-    speakNow(line);
-    plainHeard('AI is not answering. Jobs still work.');
-    setOrb(state.listenOn && state.mode === 'listen' ? 'listening' : 'idle');
-  }, 21000);
-
-  function done(result) {
-    if (settled) return;
-    settled = true;
-    clearTimeout(guard);
-    state.busy = false;
-    who.remove();
-    if (result && result.ok) {
-      addEntry('jarvis', result.text, {
-        meta: 'AI brain, ' + result.label + '. This part needs the internet.'
-      });
-      speakNow(result.text);
-      plainHeard('Answered by ' + result.label + '. Press J to talk, or type below.');
-    } else {
-      var line = 'The ai brain is not answering right now. The jobs still work.';
-      addEntry('jarvis', line, {
-        meta: 'Tried ' + (result && result.tried && result.tried.length ? result.tried.join(', ') : 'the free services') + ' with no reply. No answer was made up.',
-        warn: true
-      });
-      speakNow(line);
-      plainHeard('AI is not answering. Jobs still work.');
-    }
-    if (!state.busy) {
-      setOrb(state.listenOn && state.mode === 'listen' && !Speech.isSpeaking() ? 'listening' : 'idle');
-    }
+  if (window.JarvisChat && window.JarvisChat.ask) {
+    window.JarvisChat.ask(question);
+    return;
   }
-
-  var chain;
-  try {
-    chain = AI.ask(question, function (ep) {
-      plainHeard('Sending your question to ' + ep.label + '…');
-    });
-  } catch (e) {
-    chain = Promise.reject(e);
-  }
-  if (!chain || typeof chain.then !== 'function') chain = Promise.reject(new Error('bad chain'));
-  chain.then(done).catch(function () {
-    done({ ok: false, tried: [] });
-  });
+  var line = 'The ai brain did not load. The jobs still work.';
+  addEntry('jarvis', line, { meta: 'A page file did not load. Reload the page.', warn: true });
+  speakNow(line);
+  plainHeard('AI did not load. Jobs still work.');
 }
 
 function submit(text, fromVoice) {
@@ -193,7 +150,7 @@ function submit(text, fromVoice) {
   } else {
     if (state.listenOn && state.waitingForVoice) state.waitingForVoice = false;
     var line = 'Jobs only, AI brain is off. I did not understand that one. Say: what can you do.';
-    addEntry('jarvis', line, { meta: 'Turn the AI brain switch on to send this question to a free public model.' });
+    addEntry('jarvis', line, { meta: 'Pick online or on this computer in the Brain menu to send this question to an AI.' });
     speakNow(line);
     plainHeard(state.listenOn ? 'Listening for jarvis.' : 'Type below, or press J to talk.');
   }
