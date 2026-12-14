@@ -1,18 +1,17 @@
-/* Jarvis: the brain that runs on this computer. A module Web Worker, so the page stays alive. */
+/* Jarvis: the brain on this computer. One small model at a time, on the CPU, in a module Web Worker. */
 'use strict';
 
 var CDN = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1';
-var MODEL = 'onnx-community/Qwen2.5-0.5B-Instruct';
-var MAX_TOKENS = 320;
-var MAX_WORDS = 120;
+var MAX_TOKENS = 160;
+var MAX_WORDS = 80;
 
 var tf = null;
 var gen = null;
-var device = 'CPU';
-var crit = null;
+var modelId = '';
 var busy = false;
 var files = {};
 var cut = false;
+var crit = null;
 
 function say(m) { self.postMessage(m); }
 
@@ -33,54 +32,50 @@ function onProgress(p) {
   say({ type: 'progress', loaded: t.loaded, total: t.total });
 }
 
-function gpuReady() {
-  return new Promise(function (resolve) {
-    if (!navigator.gpu) { resolve(null); return; }
-    navigator.gpu.requestAdapter().then(function (a) {
-      if (!a) { resolve(null); return; }
-      resolve({ f16: a.features.has('shader-f16') });
-    }, function () { resolve(null); });
-  });
+/* Drop the tensors now. The page stops this worker right after, which gives the rest back. */
+function drop() {
+  var had = !!gen;
+  if (gen) {
+    try {
+      if (typeof gen.dispose === 'function') gen.dispose();
+      else if (gen.model && typeof gen.model.dispose === 'function') gen.model.dispose();
+    } catch (e) { /* ignore */ }
+  }
+  gen = null;
+  modelId = '';
+  files = {};
+  busy = false;
+  crit = null;
+  if (had) say({ type: 'unloaded' });
 }
 
-function build(dev, dtype) {
+function load(id) {
   var t0 = Date.now();
-  return tf.pipeline('text-generation', MODEL, {
-    device: dev,
-    dtype: dtype,
-    progress_callback: onProgress
-  }).then(function (pipe) {
-    gen = pipe;
-    return Date.now() - t0;
-  });
-}
-
-function start(forceCpu) {
-  var t0 = Date.now();
+  if (gen || modelId) drop();
+  files = {};
   say({ type: 'status', text: 'Fetching the small model library…' });
+
   return import(CDN).then(function (lib) {
     tf = lib;
     var env = tf.env;
     env.allowLocalModels = false;
     env.useBrowserCache = true;
+    /* One thread keeps the memory low. It is slower, but this is a small laptop. */
     if (env.backends && env.backends.onnx && env.backends.onnx.wasm) {
       env.backends.onnx.wasm.numThreads = 1;
     }
-    return forceCpu ? null : gpuReady();
-  }).then(function (gpu) {
-    /* fp16 shaders are optional, so the 4-bit fp16 build only runs on a GPU that has them. */
-    var dtype = gpu && gpu.f16 ? 'q4f16' : 'q4';
-    device = gpu ? 'GPU' : 'CPU';
-    say({ type: 'plan', device: device, dtype: dtype, mb: gpu && gpu.f16 ? 461 : 750 });
-    return build(gpu ? 'webgpu' : 'wasm', dtype).catch(function (err) {
-      if (!gpu) throw err;
-      say({ type: 'fallback', text: 'The GPU path did not start. I am switching to the slower CPU path.' });
-      device = 'CPU';
-      say({ type: 'plan', device: 'CPU', dtype: 'q4', mb: 750 });
-      return build('wasm', 'q4');
+    return tf.pipeline('text-generation', id, {
+      device: 'wasm',
+      dtype: 'q4',
+      progress_callback: onProgress
     });
-  }).then(function (ms) {
-    say({ type: 'ready', device: device, ms: ms, total: Date.now() - t0 });
+  }).then(function (pipe) {
+    gen = pipe;
+    modelId = id;
+    say({ type: 'ready', model: id, total: Date.now() - t0, bytes: totalBytes().total });
+  }).catch(function (err) {
+    drop();
+    say({ type: 'error', id: 0, fatal: true, message: String((err && err.message) || err) });
   });
 }
 
@@ -122,7 +117,7 @@ function ask(id, messages) {
       callback_function: function (piece) {
         text += piece;
         say({ type: 'delta', id: id, text: text });
-        if (words(text) > MAX_WORDS + 12) {
+        if (words(text) > MAX_WORDS + 8) {
           cut = true;
           try { crit.interrupt(); } catch (e) { /* ignore */ }
         }
@@ -133,7 +128,7 @@ function ask(id, messages) {
     streamer = null;
   }
 
-  var opts = { max_new_tokens: MAX_TOKENS, do_sample: false };
+  var opts = { max_new_tokens: MAX_TOKENS, do_sample: false, repetition_penalty: 1.1 };
   if (streamer) opts.streamer = streamer;
   if (crit) opts.stopping_criteria = crit;
 
@@ -146,12 +141,12 @@ function ask(id, messages) {
     if (!final) {
       say({ type: 'error', id: id, message: 'The model gave an empty answer.' });
     } else {
-      say({ type: 'done', id: id, text: final, ms: Date.now() - started, cut: cut, tokens: MAX_TOKENS });
+      say({ type: 'done', id: id, text: final, ms: Date.now() - started, cut: cut, words: words(final) });
     }
     busy = false;
   }, function (err) {
     if (text && tidyAnswer(text)) {
-      say({ type: 'done', id: id, text: tidyAnswer(text), ms: Date.now() - started, cut: true });
+      say({ type: 'done', id: id, text: tidyAnswer(text), ms: Date.now() - started, cut: true, words: words(text) });
     } else {
       say({ type: 'error', id: id, message: String((err && err.message) || err) });
     }
@@ -162,11 +157,11 @@ function ask(id, messages) {
 self.onmessage = function (e) {
   var m = e.data || {};
   if (m.type === 'load') {
-    start(!!m.forceCpu).catch(function (err) {
-      say({ type: 'error', id: 0, fatal: true, message: String((err && err.message) || err) });
-    });
+    load(String(m.id || ''));
   } else if (m.type === 'ask') {
     ask(m.id, m.messages);
+  } else if (m.type === 'unload') {
+    drop();
   } else if (m.type === 'cancel') {
     try { if (crit && crit.interrupt) crit.interrupt(); } catch (err) { /* ignore */ }
   }
