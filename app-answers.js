@@ -2,14 +2,19 @@
 (function () {
   'use strict';
 
-  var MEM_MAX = 6;
+  var MEM_MAX = 6;       /* the online brain keeps 6 exchanges */
+  var LOCAL_MEM = 3;     /* on this computer keeps 3, to keep the memory low */
   var Q_CLIP = 220;
   var A_CLIP = 300;
+  var LOCAL_CLIP = 160;  /* a short input is lighter to read in */
   var STALL_MS = 90000;
   var TOTAL_MS = 240000;
 
   var SYS = (window.JarvisAI && window.JarvisAI.system) ||
     'You are Jarvis, a helper in a web page. Answer in short, plain English. Say plainly when you do not know.';
+
+  var LOCAL_SYS = 'You are Jarvis. Answer in one or two short sentences, under 80 words. ' +
+    'Say plainly when you do not know. Do not invent facts.';
 
   var mem = [];
   var askId = 0;
@@ -22,11 +27,14 @@
     return t.length > n ? t.slice(0, n - 1) + '…' : t;
   }
 
-  function memoryMessages() {
+  function memoryMessages(max, clipTo) {
+    var list = max && mem.length > max ? mem.slice(mem.length - max) : mem;
+    var qn = clipTo || Q_CLIP;
+    var an = clipTo ? clipTo + 60 : A_CLIP;
     var out = [];
-    mem.forEach(function (e) {
-      out.push({ role: 'user', content: clip(e.q, Q_CLIP) });
-      out.push({ role: 'assistant', content: clip(e.a, A_CLIP) });
+    list.forEach(function (e) {
+      out.push({ role: 'user', content: clip(e.q, qn) });
+      out.push({ role: 'assistant', content: clip(e.a, an) });
     });
     return out;
   }
@@ -94,20 +102,11 @@
       if (Date.now() - job.last > STALL_MS) failAsk('This computer is slow to think of an answer. Try a shorter question.');
     }, 5000);
 
-    /* A stuck GPU gives no token at all, so watch for the first one. */
-    var dev = (window.JarvisLocal && window.JarvisLocal.device && window.JarvisLocal.device()) || 'CPU';
-    if (dev === 'GPU') {
-      job.watch = setTimeout(function () {
-        if (!job || job.id !== id || job.text) return;
-        clearTimers();
-        job = null;
-        state.busy = false;
-        setOrb('idle');
-        if (window.JarvisLocal && window.JarvisLocal.retryCpu) window.JarvisLocal.retryCpu(q, wrap);
-      }, 60000);
-    }
+    /* The model runs on the CPU, so there is no GPU path to watch. */
 
-    var messages = [{ role: 'system', content: SYS }].concat(memoryMessages()).concat([{ role: 'user', content: q }]);
+    var messages = [{ role: 'system', content: LOCAL_SYS }]
+      .concat(memoryMessages(LOCAL_MEM, LOCAL_CLIP))
+      .concat([{ role: 'user', content: clip(q, 200) }]);
     if (!window.JarvisLocal.send({ type: 'ask', id: id, messages: messages })) {
       failAsk('The brain on this computer is not loaded. The jobs still work.');
       return false;
@@ -135,10 +134,10 @@
       if (!job || job.id !== m.id) return;
       var text = m.text || job.text || '';
       var secs = ((Date.now() - job.started) / 1000).toFixed(1);
-      var dev = (window.JarvisLocal && window.JarvisLocal.device()) || 'CPU';
+      var name = (window.JarvisLocal && window.JarvisLocal.name && window.JarvisLocal.name()) || 'on this computer';
       job.slot.textContent = text;
-      addMeta(job.wrap, 'answered on this computer (' + (dev === 'GPU' ? 'GPU' : 'CPU') + ', ' + secs + ' s)' +
-        (m.cut ? ' I stopped it at 120 words.' : ''));
+      addMeta(job.wrap, 'answered on this computer, ' + name + ' (' + secs + ' s)' +
+        (m.cut ? ' I stopped it at 80 words.' : ''));
       remember(job.q, text);
       settle(text, 'Answered on this computer.');
       return;
@@ -211,7 +210,7 @@
         plainHeard('Still downloading. I will answer when it is ready.');
         return;
       }
-      var why = (L && L.fatal()) || 'The brain on this computer is not loaded. Pick “on this computer” again to download it.';
+      var why = (L && L.why && L.why()) || 'The brain on this computer is not loaded. Pick it in the Brain menu.';
       addEntry('jarvis', why, { meta: 'No answer was made up.', warn: true });
       speakNow(why);
       plainHeard('The brain on this computer is not loaded.');
