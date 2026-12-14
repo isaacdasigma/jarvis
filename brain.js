@@ -1,16 +1,44 @@
 /* Jarvis: the numbers and the sums. No internet needed. */
 'use strict';
 
+/* The sites I can open. To add one site, add one line here: the words he may
+   say, the name, and the address. Put the longer names first. */
 var SITES = [
-  { match: ['youtube'], name: 'YouTube', url: 'https://www.youtube.com/' },
-  { match: ['online board games', 'board games', 'board game'], name: 'Online Board Games', url: 'https://isaacdasigma.github.io/online-board-games/' },
-  { match: ['cursed arena', 'cursed arena game'], name: 'Cursed Arena', url: 'https://isaacdasigma.github.io/cursed-arena/' }
+  { match: ['cursed arena llm', 'cursed arena ai', 'arena llm'], name: 'Cursed Arena LLM', url: 'https://isaacdasigma.github.io/cursed-arena-llm/' },
+  { match: ['cursed arena', 'cursed arena game'], name: 'Cursed Arena', url: 'https://isaacdasigma.github.io/cursed-arena/' },
+  { match: ['google mail', 'gmail', 'my email', 'my mail'], name: 'Gmail', url: 'https://mail.google.com/' },
+  { match: ['online board games', 'board games', 'board game', 'boardhub', 'board hub', 'my games', 'games'], name: 'Online Board Games', url: 'https://isaacdasigma.github.io/online-board-games/' },
+  { match: ['youtube', 'you tube'], name: 'YouTube', url: 'https://www.youtube.com/' },
+  { match: ['google'], name: 'Google', url: 'https://www.google.com/' },
+  { match: ['wikipedia', 'wiki'], name: 'Wikipedia', url: 'https://en.wikipedia.org/' },
+  { match: ['github'], name: 'GitHub', url: 'https://github.com/' },
+  { match: ['jarvis', 'your page', 'your site'], name: 'Jarvis', url: 'https://isaacdasigma.github.io/jarvis/' }
 ];
 
 var GAMES = [
   { label: 'Online Board Games', url: 'https://isaacdasigma.github.io/online-board-games/' },
   { label: 'Cursed Arena', url: 'https://isaacdasigma.github.io/cursed-arena/' }
 ];
+
+/* Find the site he named. Returns null when the words are not a site I know. */
+function findSite(target) {
+  var t = low(target);
+  if (!t) return null;
+  for (var i = 0; i < SITES.length; i++) {
+    for (var k = 0; k < SITES[i].match.length; k++) {
+      if (t === SITES[i].match[k] || t.indexOf(SITES[i].match[k]) !== -1) return SITES[i];
+    }
+  }
+  return null;
+}
+
+/* “example.com” or “https://example.com/page” becomes a full address. */
+function urlFromTarget(target) {
+  var t = tidy(target).replace(/\s+/g, '');
+  var m = t.match(/^(?:https?:\/\/)?((?:[a-z0-9-]+\.)+[a-z]{2,})(\/[^\s]*)?$/i);
+  if (!m) return null;
+  return 'https://' + m[1].toLowerCase() + (m[2] || '/');
+}
 
 var JOB_LIST = [
   'the time and the date',
@@ -19,7 +47,7 @@ var JOB_LIST = [
   'notes: “remember that …”, “what did i say to remember”, “forget number 2”',
   'coin flip, dice roll, “pick one of a, b, c”',
   'spelling and counting: “spell banana”, “how many letters in extraordinary”',
-  'open a site: “open youtube”, “open my games”',
+  'open a site: “open youtube”, “open my games”, or a full web address',
   'the wake phrase: “jarvis, are you awake”',
   'the voice check: “only me” mode with a match score',
   'stop talking: “stop”, “quiet”, “shut up”',
