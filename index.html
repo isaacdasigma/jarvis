@@ -42,7 +42,8 @@
       <select id="brainSel">
         <option value="off">off (jobs only)</option>
         <option value="online">online (free service)</option>
-        <option value="local">on this computer</option>
+        <option value="local-small">on this computer, super small</option>
+        <option value="local-tiny">on this computer, tiny (smallest)</option>
       </select>
     </label>
     <button type="button" id="forgetChatBtn" class="small" hidden>Forget the chat</button>
@@ -50,7 +51,10 @@
       <span id="brainStatus"></span>
       <progress id="brainBar" max="100" value="0" hidden></progress>
       <span id="brainBytes"></span>
-      <button type="button" id="brainCancel" class="small" hidden>Cancel download</button>
+      <button type="button" id="brainLoad" class="small" hidden>Load it</button>
+      <button type="button" id="brainCancel" class="small" hidden>Cancel</button>
+      <button type="button" id="brainFree" class="small" hidden>Free memory</button>
+      <span class="brainhint" id="brainHint" hidden></span>
     </div>
   </div>
 
@@ -124,7 +128,7 @@
       </section>
 
       <p class="fineprint">
-        The jobs work with no internet. The online brain sends your question and the last 6 exchanges to a free public AI service that another team runs for free, so it can stop working some day. The brain on this computer downloads once, about 460 to 750 MB, then answers with no internet. Your notes, timers and voiceprint never leave this page.
+        The jobs work with no internet. The online brain sends your question and the last 6 exchanges to a free public AI service that another team runs for free, so it can stop working some day. The brain on this computer downloads once, about 180 MB for the tiny one or about 390 MB for the super small one, then answers with no internet. These tiny models talk badly, but they run on a weak laptop. Press “Free memory” to give the memory back. Your notes, timers and voiceprint never leave this page.
       </p>
     </aside>
   </main>
