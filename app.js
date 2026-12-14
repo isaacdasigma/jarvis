@@ -201,6 +201,21 @@ function addEntry(role, text, opts) {
     bubble.appendChild(links);
   }
 
+  if (opts.tap && opts.tap.length) {
+    var taps = document.createElement('div');
+    taps.className = 'taprow';
+    opts.tap.forEach(function (t) {
+      var ta = document.createElement('a');
+      ta.href = t.url;
+      ta.target = '_blank';
+      ta.rel = 'noopener noreferrer';
+      ta.className = 'tapOpen';
+      ta.textContent = t.label;
+      taps.appendChild(ta);
+    });
+    bubble.appendChild(taps);
+  }
+
   wrap.appendChild(who);
   wrap.appendChild(bubble);
   el.transcript.appendChild(wrap);
