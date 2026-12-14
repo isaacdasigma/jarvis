@@ -197,7 +197,7 @@ function boot() {
   el.rate.value = String(state.rate);
   el.rateOut.textContent = Number(state.rate).toFixed(2).replace(/0$/, '') + '×';
 
-  if (el.brainSel) el.brainSel.value = state.brain;
+  if (el.brainSel) el.brainSel.value = state.brain === 'local' ? 'local-' + state.brainSize : state.brain;
   updateModeLine();
 
   if (!storageOk) {
@@ -215,7 +215,7 @@ function boot() {
   }
 
   addEntry('jarvis', 'Jarvis is ready. The jobs work with no internet. Press J or the talk button to speak, or type below.', {
-    meta: (state.brain === 'local' ? 'The AI brain is on this computer.'
+    meta: (state.brain === 'local' ? 'The AI brain is on this computer (' + (state.brainSize === 'tiny' ? 'tiny' : 'super small') + ').'
       : state.brain === 'online' ? 'The AI brain is online, a free public service.'
       : 'Jobs only, AI brain is off.') + ' The Brain menu is in the settings row.'
   });
