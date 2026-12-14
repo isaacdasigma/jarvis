@@ -23,3 +23,5 @@
 .brainline #brainBytes { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .brainline .brainhint { flex: 1 0 100%; font-size: 12px; line-height: 1.4; color: var(--muted); }
 .brainline .brainhint[hidden] { display: none; }
+/* The model names are long, so give the menu room to show them. */
+#brainSel { min-width: 218px; }
