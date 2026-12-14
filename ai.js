@@ -5,8 +5,55 @@ window.JarvisAI = (function () {
   var PER_CALL_MS = 8000;
   var TOTAL_MS = 16000;
   var MAX_QUESTION = 600;
+  var MAX_WORDS = 120;
+  var MAX_HISTORY = 12;
 
-  // Only the question is sent. No name, no notes, nothing from storage.
+  var SYSTEM = 'You are Jarvis, a helper in a web page on a small computer. Answer in short, plain English: ' +
+    'three sentences or fewer, under 80 words, unless asked to explain more. Say plainly when you do not know. ' +
+    'Do not invent facts, links or numbers. Do not use lists unless asked.';
+
+  function words(s) {
+    var t = String(s || '').trim();
+    return t ? t.split(/\s+/).length : 0;
+  }
+
+  function capWords(raw) {
+    var t = clean(raw);
+    if (words(t) <= MAX_WORDS) return t;
+    var parts = t.split(/(?<=[.!?])\s+/);
+    var out = '';
+    for (var i = 0; i < parts.length; i++) {
+      if (words(out + ' ' + parts[i]) > MAX_WORDS) break;
+      out += (out ? ' ' : '') + parts[i];
+    }
+    if (!out) out = t.split(/\s+/).slice(0, MAX_WORDS).join(' ') + '…';
+    return out.trim();
+  }
+
+  /* One plain text prompt for the free GET service: it takes no message list. */
+  function promptFor(question, history) {
+    var lines = [SYSTEM];
+    if (history && history.length) {
+      lines.push('Earlier talk:');
+      history.slice(-MAX_HISTORY).forEach(function (m) {
+        lines.push((m.role === 'user' ? 'He: ' : 'You: ') + m.content);
+      });
+    }
+    lines.push('He: ' + question);
+    lines.push('You:');
+    return lines.join('\n');
+  }
+
+  function messagesFor(question, history) {
+    var out = [{ role: 'system', content: SYSTEM }];
+    (history || []).slice(-MAX_HISTORY).forEach(function (m) {
+      if (m && m.role && m.content) out.push({ role: m.role, content: String(m.content).slice(0, 400) });
+    });
+    out.push({ role: 'user', content: question });
+    return out;
+  }
+
+  // Only the question and the last 6 exchanges are sent. No name, no notes, nothing else from storage.
   var ENDPOINTS = [
     {
       name: 'pollinations',
@@ -56,12 +103,12 @@ window.JarvisAI = (function () {
       .trim();
   }
 
-  function callOne(ep, question, ms) {
+  function callOne(ep, question, history, ms) {
     var t = withTimeout(ms);
     var url, init;
 
     if (ep.kind === 'get') {
-      url = ep.build(question);
+      url = ep.build(promptFor(question, history));
       init = { method: 'GET', mode: 'cors', cache: 'no-store', signal: t.signal };
     } else {
       url = ep.url;
@@ -72,8 +119,8 @@ window.JarvisAI = (function () {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           model: 'free-ai',
-          messages: [{ role: 'user', content: question }],
-          max_tokens: 260,
+          messages: messagesFor(question, history),
+          max_tokens: 300,
           temperature: 0.6
         }),
         signal: t.signal
@@ -94,7 +141,7 @@ window.JarvisAI = (function () {
       }
       text = clean(text);
       if (looksLikeError(text)) throw new Error('bad answer');
-      return text;
+      return capWords(text);
     }).catch(function (err) {
       t.clear();
       throw err;
@@ -106,7 +153,7 @@ window.JarvisAI = (function () {
    * { ok: true, text, source, label, tried }
    * { ok: false, tried, reason }
    */
-  function ask(question, onStage) {
+  function ask(question, onStage, history) {
     var q = String(question || '').replace(/\s+/g, ' ').trim().slice(0, MAX_QUESTION);
     var started = Date.now();
     var tried = [];
@@ -128,7 +175,7 @@ window.JarvisAI = (function () {
       var budget = Math.min(PER_CALL_MS, left);
       tried.push(ep.label);
       if (onStage) { try { onStage(ep, i); } catch (e) { /* ignore */ } }
-      return callOne(ep, q, budget).then(function (text) {
+      return callOne(ep, q, history, budget).then(function (text) {
         return { ok: true, text: text, source: ep.name, label: ep.label, tried: tried };
       }).catch(function () {
         return attempt(i + 1);
@@ -138,5 +185,5 @@ window.JarvisAI = (function () {
     return attempt(0);
   }
 
-  return { ask: ask, endpoints: ENDPOINTS };
+  return { ask: ask, endpoints: ENDPOINTS, system: SYSTEM };
 })();
