@@ -3,7 +3,7 @@
 
 function updateModeLine() {
   var b = state.brain || 'off';
-  el.modeLine.textContent = b === 'local' ? 'ai brain: on this computer'
+  el.modeLine.textContent = b === 'local' ? 'ai brain: on this computer, ' + (state.brainSize === 'tiny' ? 'tiny' : 'super small')
     : b === 'online' ? 'ai brain: online (free service)'
     : 'jobs only, ai brain is off';
   el.modeLine.classList.toggle('ai', b !== 'off');
