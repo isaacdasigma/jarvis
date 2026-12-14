@@ -1,0 +1,23 @@
+/* Jarvis: the line for the brain on this computer. */
+.brainline {
+  flex: 1 0 100%;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 10px;
+  padding-top: 7px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--muted);
+}
+.brainline[hidden] { display: none; }
+.brainline #brainStatus { flex: 1 1 240px; min-width: 0; }
+.brainline.warn #brainStatus { color: var(--warn); }
+.brainline progress {
+  width: 160px;
+  height: 10px;
+  border-radius: 6px;
+  accent-color: var(--teal);
+}
+.brainline progress[hidden] { display: none; }
+.brainline #brainBytes { font-variant-numeric: tabular-nums; white-space: nowrap; }
