@@ -28,6 +28,7 @@ body {
   overflow-y: auto;
 }
 
+
 .app {
   height: 100dvh;
   display: grid;
@@ -287,6 +288,25 @@ button[aria-pressed="true"] { background: rgba(72, 224, 200, 0.16); border-color
   text-decoration: none;
 }
 .links a:hover { background: #7df0dd; }
+
+/* The big button that opens a site after Chrome blocked the tab. */
+.taprow { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+.tapOpen {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 12px 22px;
+  border-radius: 12px;
+  background: var(--teal);
+  color: #061019;
+  font-size: 17px;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 0 0 3px rgba(72, 224, 200, 0.18);
+}
+.tapOpen:hover { background: #7df0dd; }
+.tapOpen:active { transform: translateY(1px); }
 
 /* ---------- composer ---------- */
 
