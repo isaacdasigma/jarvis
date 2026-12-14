@@ -40,6 +40,7 @@ var el = {
 
 var state = {
   brain: 'off',
+  brainSize: 'small',
   aiOn: false,
   muted: false,
   rate: 1,
@@ -122,6 +123,7 @@ function loadPrefs() {
   if (!p || typeof p !== 'object') p = {};
   if (typeof p.brain === 'string' && /^(off|online|local)$/.test(p.brain)) state.brain = p.brain;
   else if (typeof p.aiOn === 'boolean') state.brain = p.aiOn ? 'online' : 'off';
+  if (p.brainSize === 'tiny' || p.brainSize === 'small') state.brainSize = p.brainSize;
   state.aiOn = state.brain !== 'off';
   if (typeof p.muted === 'boolean') state.muted = p.muted;
   if (typeof p.rate === 'number') state.rate = p.rate;
@@ -131,6 +133,7 @@ function loadPrefs() {
 function savePrefs() {
   writeJSON(PREFS_KEY, {
     brain: state.brain,
+    brainSize: state.brainSize,
     aiOn: state.aiOn,
     muted: state.muted,
     rate: state.rate,
