@@ -23,7 +23,7 @@ var JOB_LIST = [
   'the wake phrase: “jarvis, are you awake”',
   'the voice check: “only me” mode with a match score',
   'stop talking: “stop”, “quiet”, “shut up”',
-  'the AI brain, when its switch is on'
+  'the AI brain: online (free service) or on this computer'
 ];
 
 function norm(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
