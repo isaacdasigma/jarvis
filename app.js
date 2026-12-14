@@ -26,7 +26,8 @@ var el = {
   rate: document.getElementById('rate'),
   rateOut: document.getElementById('rateOut'),
   muteBtn: document.getElementById('muteBtn'),
-  aiToggle: document.getElementById('aiToggle'),
+  brainSel: document.getElementById('brainSel'),
+  forgetChatBtn: document.getElementById('forgetChatBtn'),
   notesList: document.getElementById('noteList'),
   notesEmpty: document.getElementById('notesEmpty'),
   noteCount: document.getElementById('noteCount'),
@@ -38,6 +39,7 @@ var el = {
 };
 
 var state = {
+  brain: 'off',
   aiOn: false,
   muted: false,
   rate: 1,
@@ -118,7 +120,9 @@ function notesAPI() {
 function loadPrefs() {
   var p = readJSON(PREFS_KEY, {});
   if (!p || typeof p !== 'object') p = {};
-  if (typeof p.aiOn === 'boolean') state.aiOn = p.aiOn;
+  if (typeof p.brain === 'string' && /^(off|online|local)$/.test(p.brain)) state.brain = p.brain;
+  else if (typeof p.aiOn === 'boolean') state.brain = p.aiOn ? 'online' : 'off';
+  state.aiOn = state.brain !== 'off';
   if (typeof p.muted === 'boolean') state.muted = p.muted;
   if (typeof p.rate === 'number') state.rate = p.rate;
   if (typeof p.voiceName === 'string') state.voiceName = p.voiceName;
@@ -126,6 +130,7 @@ function loadPrefs() {
 
 function savePrefs() {
   writeJSON(PREFS_KEY, {
+    brain: state.brain,
     aiOn: state.aiOn,
     muted: state.muted,
     rate: state.rate,
