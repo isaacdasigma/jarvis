@@ -56,15 +56,6 @@ el.listenToggle.addEventListener('change', function () {
   }
 });
 
-el.aiToggle.addEventListener('change', function () {
-  state.aiOn = el.aiToggle.checked;
-  updateModeLine();
-  savePrefs();
-  addEntry('sys', state.aiOn
-    ? 'AI brain on. Questions that are not jobs go to a free public AI. That needs the internet.'
-    : 'AI brain off. Jobs only, and nothing leaves this page.');
-});
-
 el.muteBtn.addEventListener('click', function () {
   state.muted = !state.muted;
   Speech.setMuted(state.muted);
@@ -206,7 +197,7 @@ function boot() {
   el.rate.value = String(state.rate);
   el.rateOut.textContent = Number(state.rate).toFixed(2).replace(/0$/, '') + '×';
 
-  el.aiToggle.checked = state.aiOn;
+  if (el.brainSel) el.brainSel.value = state.brain;
   updateModeLine();
 
   if (!storageOk) {
@@ -224,7 +215,7 @@ function boot() {
   }
 
   addEntry('jarvis', 'Jarvis is ready. The jobs work with no internet. Press J or the talk button to speak, or type below.', {
-    meta: 'Jobs only, AI brain is off. The AI switch is in the settings row.'
+    meta: 'Jobs only, AI brain is off. The Brain menu is in the settings row.'
   });
 
   el.input.focus();
