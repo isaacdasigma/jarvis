@@ -70,6 +70,9 @@ function handle(input, ctx) {
   var raw = norm(input);
   var t = low(raw);
   if (!t) return null;
+  /* Opening a site runs first. The other jobs and the AI brain never see it. */
+  var open = handleOpen(raw, t);
+  if (open) return open;
   var said = handleSay(raw, t, ctx);
   return said || handleDo(raw, t, ctx);
 }
